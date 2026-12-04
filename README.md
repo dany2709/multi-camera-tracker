@@ -4,15 +4,14 @@ Follow one person across four synchronised cameras, entirely in the browser: Med
 
 ## Footage
 
-Not included. Get the 4-person laboratory sequence and `calibration-4p.txt` from
-<https://www.epfl.ch/labs/cvlab/data/data-pom-index-php/> (research use; cite Fleuret et al., TPAMI 2008).
-Browsers cannot play the AVI files, so convert each one:
+`demo/` holds a one-minute excerpt of EPFL footage that loads automatically (see `demo/README.md`; non-commercial research, keep private).
+
+For other footage, choose four videos and a calibration file in the app. The full EPFL sequence is at
+<https://www.epfl.ch/labs/cvlab/data/data-pom-index-php/>; browsers cannot play its AVI files, so convert each one:
 
 ```bash
 ffmpeg -i 4p-c0.avi -an -c:v libx264 -crf 20 -pix_fmt yuv420p -g 25 -movflags +faststart cam0.mp4
 ```
-
-Put `cam0.mp4`…`cam3.mp4` and the calibration in `data/` (ignored by git), or choose them in the app.
 
 ## Run
 

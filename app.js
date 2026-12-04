@@ -121,17 +121,32 @@ function onReady() {
   }
 }
 
-async function offerLocalData() {
-  const names = ['cam0.mp4', 'cam1.mp4', 'cam2.mp4', 'cam3.mp4', 'calibration-4p.txt'];
-  if (!['localhost', '127.0.0.1'].includes(location.hostname)) return;
-  const probe = await fetch(`data/${names[4]}`, { method: 'HEAD' }).catch(() => null);
-  if (!probe?.ok) return;
-  $('local').hidden = false;
-  $('local').onclick = async () => {
-    say('Reading the videos from ./data…');
-    const files = await Promise.all(names.map(async (n) => new File([await (await fetch(`data/${n}`)).blob()], n)));
-    await useFiles(files, true);
-  };
+const DEMO = ['cam0.mp4', 'cam1.mp4', 'cam2.mp4', 'cam3.mp4', 'calibration-4p.txt'];
+
+// The bundled clip. It has its own cache so it downloads once and also works offline.
+async function demoFile(name) {
+  const url = `demo/${name}`;
+  const cache = await window.caches?.open('demo-footage-1');
+  let response = await cache?.match(url);
+  if (!response) {
+    response = await fetch(url);
+    if (!response.ok) throw new Error(`${name}: ${response.status}`);
+    await cache?.put(url, response.clone()).catch(() => {}); // no room: still usable online
+  }
+  return new File([await response.blob()], name);
+}
+
+async function loadDemo() {
+  say('Loading the demo videos…');
+  chip('st-videos', 'Videos: loading demo…', 'wait');
+  try {
+    const files = await Promise.all(DEMO.map(demoFile));
+    await DB.forgetFiles(); // the demo replaces any videos stored earlier
+    await useFiles(files, false);
+  } catch {
+    chip('st-videos', 'Videos: none', 'wait');
+    say('The demo videos could not be loaded. Choose your own five files.', 'bad');
+  }
 }
 
 /* ---------- vision ---------- */
@@ -431,6 +446,7 @@ async function listSessions() {
 /* ---------- start ---------- */
 
 $('files').onchange = (e) => { useFiles([...e.target.files], true); e.target.value = ''; };
+$('demo').onclick = loadDemo;
 $('forget').onclick = async () => { await DB.forgetFiles(); location.reload(); };
 $('play').onclick = play;
 $('step').onclick = () => { pause(); time = Math.min(time + +$('every').value, duration - 0.05); analyse(); };
@@ -451,9 +467,10 @@ $('save-form').onsubmit = async (e) => {
 drawMap();
 loadOpenCV();
 loadDetector();
-offerLocalData();
 listSessions();
-DB.files().then((entries) => { if (entries.length === 5) useFiles(entries.map((e) => e.file), false); });
+// Your own videos from an earlier visit win; otherwise the demo loads by itself.
+DB.files().catch(() => []).then((entries) =>
+  (entries.length === 5 ? useFiles(entries.map((e) => e.file), false) : loadDemo()));
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js')

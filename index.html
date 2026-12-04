@@ -56,8 +56,8 @@
       <details open>
         <summary>How to use the app</summary>
         <ol>
-          <li><strong>Load the cameras.</strong> Use “Choose 5 files”: four videos and the calibration file. They are kept in this browser for next time.</li>
-          <li><strong>Find a moment with people.</strong> Drag the time bar. In the sample footage, all four people are in the room from about second 48.</li>
+          <li><strong>Wait for the cameras.</strong> The demo loads by itself. “Choose your own 5 files” takes four videos and a calibration file instead.</li>
+          <li><strong>Pick a moment.</strong> All four people are in the room from the start of the demo; drag the time bar to move.</li>
           <li><strong>Click a person</strong> in any camera, or their dot on the floor map. Their box turns red and says TARGET in every camera that detects them.</li>
           <li><strong>Press Play.</strong> The red line on the map is where they have walked. A dashed red circle marks where they should be in a camera that does not detect them.</li>
           <li><strong>Read the line under the map:</strong> floor position and the cameras that see the person now.</li>
@@ -73,13 +73,13 @@
     </section>
 
     <section id="setup">
-      <h2>Load the four cameras</h2>
-      <p>Choose <code>cam0.mp4</code> … <code>cam3.mp4</code> and the calibration <code>.txt</code> together. The files stay in this browser.</p>
+      <h2>Cameras</h2>
+      <p>A one-minute demo loads by itself. To use other footage, choose four videos and the calibration <code>.txt</code> together; they stay in this browser.</p>
       <div class="toolbar">
-        <label class="button primary">Choose 5 files
+        <label class="button">Choose your own 5 files
           <input id="files" type="file" multiple accept="video/mp4,video/webm,.txt" hidden>
         </label>
-        <button id="local" type="button" hidden>Load from ./data (local only)</button>
+        <button id="demo" type="button">Load demo</button>
         <button id="forget" type="button" hidden>Forget stored videos</button>
       </div>
     </section>
@@ -131,7 +131,7 @@
   </main>
 
   <footer>
-    Sample footage: EPFL CVLab “Multi-camera Pedestrian Videos” (research use). Fleuret, Berclaz, Lengagne, Fua,
+    Demo footage: one minute of EPFL CVLab “Multi-camera Pedestrian Videos”, © CVLab – EPFL, for non-commercial research. Fleuret, Berclaz, Lengagne, Fua,
     IEEE TPAMI 30(2), 2008. People are followed by position and clothing; there is no face recognition.
     Only use your own cameras with people who know they are being recorded.
   </footer>

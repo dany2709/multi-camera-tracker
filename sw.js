@@ -1,6 +1,6 @@
 // Cache first, so the app reopens offline. Bump VERSION after changing any file.
 importScripts('assets.js');
-const VERSION = 'mct-v3';
+const VERSION = 'mct-v4';
 const SHELL = ['./', 'index.html', 'styles.css', 'assets.js', 'tracker.js', 'db.js', 'app.js', 'icon.svg'];
 const CORS_ASSETS = [ASSETS.bundle, `${ASSETS.wasm}/vision_wasm_internal.js`, `${ASSETS.wasm}/vision_wasm_internal.wasm`, ASSETS.model];
 
@@ -25,7 +25,7 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  const local = url.origin === location.origin && !url.pathname.includes('/data/'); // never cache the videos
+  const local = url.origin === location.origin && !/\/(data|demo)\//.test(url.pathname); // the page caches the demo itself
   if (!local && request.url !== ASSETS.opencv && !CORS_ASSETS.includes(request.url)) return;
   event.respondWith((async () => {
     const cache = await caches.open(VERSION);
