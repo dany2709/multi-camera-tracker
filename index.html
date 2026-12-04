@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Multi-Camera Tracker</title>
+  <meta name="description" content="Follow one person across four synchronised cameras, entirely in the browser.">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>Multi-Camera Tracker</h1>
+    <ul class="status" aria-live="polite">
+      <li id="st-cv" class="chip wait">OpenCV.js: loading…</li>
+      <li id="st-det" class="chip wait">Person detector: loading…</li>
+      <li id="st-videos" class="chip wait">Videos: none</li>
+      <li id="st-offline" class="chip wait">Offline cache: checking…</li>
+    </ul>
+  </header>
+
+  <main>
+    <section class="intro" aria-labelledby="h-case">
+      <h2 id="h-case">The use case: is the visitor still inside the museum?</h2>
+      <p>
+        My client is the <strong>Cuban Diaspora Museum</strong> in Miami. Visitors sometimes leave through doors they
+        are not supposed to use, and the security guard or the front desk cannot tell whether that person is still
+        inside the building.
+      </p>
+      <p>
+        I had already scanned the museum with a LiDAR 3D-scanning app and, working with Claude, built a prototype that
+        cleans up that 3D map and edits it. This project is the next piece: the base for knowing, from security camera
+        feeds, where a visitor is on the 3D map, which cameras they have passed and which part of the exhibition they
+        are in right now.
+      </p>
+      <div class="scope">
+        <div>
+          <h3>What this prototype does today</h3>
+          <ul>
+            <li>Follows a person you choose across four synchronised cameras.</li>
+            <li>Shows their position and path on a flat floor map.</li>
+            <li>Shows which cameras see them at this moment, and records that in saved paths.</li>
+            <li>Runs inside the browser: no video is uploaded to a server.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Not built yet</h3>
+          <ul>
+            <li>The museum’s own cameras and live feeds: the demo uses recorded laboratory footage.</li>
+            <li>The museum’s 3D map and the names of its exhibition rooms.</li>
+            <li>Door monitoring and an alert when someone leaves.</li>
+          </ul>
+        </div>
+      </div>
+
+      <details open>
+        <summary>How to use the app</summary>
+        <ol>
+          <li><strong>Load the cameras.</strong> Use “Choose 5 files”: four videos and the calibration file. They are kept in this browser for next time.</li>
+          <li><strong>Find a moment with people.</strong> Drag the time bar. In the sample footage, all four people are in the room from about second 48.</li>
+          <li><strong>Click a person</strong> in any camera, or their dot on the floor map. Their box turns red and says TARGET in every camera that detects them.</li>
+          <li><strong>Press Play.</strong> The red line on the map is where they have walked. A dashed red circle marks where they should be in a camera that does not detect them.</li>
+          <li><strong>Read the line under the map:</strong> floor position and the cameras that see the person now.</li>
+          <li><strong>Correct it if needed.</strong> If the red box jumps to someone else, click the right person. If it says “Target lost”, click them again.</li>
+          <li><strong>Save the path</strong> with a name. You can show it on the map again, export it as CSV (time, position, cameras) or delete it.</li>
+        </ol>
+        <p class="hint">
+          “Pause”, “Step” and “Stop following” do what they say. Jumping to another moment starts tracking over and
+          discards a path you have not saved. The sliders set how sure the detector must be, how close two camera
+          views must be to count as the same person, and how often a frame is analysed.
+        </p>
+      </details>
+    </section>
+
+    <section id="setup">
+      <h2>Load the four cameras</h2>
+      <p>Choose <code>cam0.mp4</code> … <code>cam3.mp4</code> and the calibration <code>.txt</code> together. The files stay in this browser.</p>
+      <div class="toolbar">
+        <label class="button primary">Choose 5 files
+          <input id="files" type="file" multiple accept="video/mp4,video/webm,.txt" hidden>
+        </label>
+        <button id="local" type="button" hidden>Load from ./data (local only)</button>
+        <button id="forget" type="button" hidden>Forget stored videos</button>
+      </div>
+    </section>
+
+    <p id="message" class="message" role="status">Load the videos to start.</p>
+
+    <div class="layout">
+      <div class="cameras">
+        <figure><canvas id="cam0" width="360" height="288"></canvas><figcaption>Camera 0</figcaption></figure>
+        <figure><canvas id="cam1" width="360" height="288"></canvas><figcaption>Camera 1</figcaption></figure>
+        <figure><canvas id="cam2" width="360" height="288"></canvas><figcaption>Camera 2</figcaption></figure>
+        <figure><canvas id="cam3" width="360" height="288"></canvas><figcaption>Camera 3</figcaption></figure>
+      </div>
+      <aside>
+        <figure><canvas id="map" width="400" height="400"></canvas><figcaption>Floor map, seen from above</figcaption></figure>
+        <p id="target" class="target">No one selected. Click a person in any camera or on the map.</p>
+        <div class="toolbar">
+          <button id="clear" type="button" disabled>Stop following</button>
+        </div>
+      </aside>
+    </div>
+
+    <section>
+      <div class="toolbar">
+        <button id="play" class="primary" type="button" disabled>Play</button>
+        <button id="step" type="button" disabled>Step</button>
+        <span id="clock" class="clock">0.0 s</span>
+        <input id="seek" type="range" min="0" max="0" step="0.2" value="0" disabled aria-label="Video position">
+      </div>
+      <div class="controls">
+        <label>Detection confidence <output id="conf-out">0.35</output>
+          <input id="conf" type="range" min="0.2" max="0.7" step="0.05" value="0.35"></label>
+        <label>Cross-camera merge radius <output id="radius-out">32</output>
+          <input id="radius" type="range" min="15" max="60" step="1" value="32"></label>
+        <label>Seconds between analysed frames <output id="every-out">0.2</output>
+          <input id="every" type="range" min="0.08" max="0.52" step="0.04" value="0.2"></label>
+      </div>
+      <p id="perf" class="hint">–</p>
+    </section>
+
+    <section>
+      <h2>Saved paths</h2>
+      <form id="save-form" class="toolbar">
+        <input id="name" type="text" maxlength="60" required placeholder="Name this path">
+        <button id="save" type="submit" disabled>Save path (<span id="points">0</span> points)</button>
+      </form>
+      <ul id="sessions" class="sessions"></ul>
+    </section>
+  </main>
+
+  <footer>
+    Sample footage: EPFL CVLab “Multi-camera Pedestrian Videos” (research use). Fleuret, Berclaz, Lengagne, Fua,
+    IEEE TPAMI 30(2), 2008. People are followed by position and clothing; there is no face recognition.
+    Only use your own cameras with people who know they are being recorded.
+  </footer>
+
+  <script src="assets.js"></script>
+  <script src="tracker.js"></script>
+  <script src="db.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
