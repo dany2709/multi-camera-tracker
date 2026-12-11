@@ -9,7 +9,7 @@ section { background: var(--card); border: 1px solid var(--line); border-radius:
 .status { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; list-style: none; }
 .chip { border: 1px solid currentColor; border-radius: 99px; padding: .1rem .7rem; font-size: .8rem; color: var(--muted); }
 .chip.ok { color: var(--green); } .chip.wait { color: var(--amber); } .chip.bad { color: var(--red); }
-.message { border-left: 4px solid var(--blue); background: var(--card); padding: .5rem .8rem; margin: 0 0 .8rem; }
+.message { border: 1px solid var(--blue); border-radius: 8px; background: var(--card); padding: .5rem .8rem; margin: 0 0 .8rem; }
 .message.ok { border-color: var(--green); } .message.bad { border-color: var(--red); }
 .layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: .8rem; margin-bottom: .8rem; }
 .cameras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; align-content: start; }
@@ -36,3 +36,8 @@ input[type=text] { font: inherit; background: var(--bg); color: var(--ink); bord
 .intro ul, .intro ol { margin: .4rem 0; padding-left: 1.2rem; }
 .scope { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 1.5rem; margin-bottom: .8rem; }
 summary { cursor: pointer; font-weight: 600; }
+table { border-collapse: collapse; width: 100%; font-size: .88rem; margin: .5rem 0; }
+th, td { border: 1px solid var(--line); padding: .3rem .6rem; text-align: left; vertical-align: top; }
+th { color: var(--muted); font-weight: 600; }
+details { margin-top: .5rem; } summary { cursor: pointer; }
+a { color: var(--blue); }

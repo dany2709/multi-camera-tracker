@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How it works – Multi-Camera Tracker</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>How it works</h1>
+    <p><a href="./">← Back to the tracker</a></p>
+  </header>
+  <main class="intro">
+    <section>
+      <h2>Who it is for</h2>
+      <p>Lobby and security staff at a museum who need to know whether a visitor who left through the “wrong” door is still inside. The app follows a person across four synchronised cameras and shows their path on a floor map. Everything runs in your browser; no image or video leaves your device, and there is no face recognition.</p>
+    </section>
+
+    <section>
+      <h2>Techniques, and where each one lives</h2>
+      <table>
+        <thead><tr><th>Technique (course lab)</th><th>What it does here</th><th>Code</th></tr></thead>
+        <tbody>
+          <tr><td>Video frame by frame (Lab 04)</td><td>Moves all four videos to the same instant every 0.2 s and reads one frame from each.</td><td><code>app.js</code>: <code>analyse</code>, <code>seekVideo</code></td></tr>
+          <tr><td>Object detection (Lab 15)</td><td>EfficientDet-Lite2 through MediaPipe Tasks finds people in each frame (confidence slider, default 0.35).</td><td><code>app.js</code>: <code>loadDetector</code>, <code>detectCamera</code></td></tr>
+          <tr><td>Alignment: homography (Lab 11)</td><td>Maps each person’s feet from the image to a shared floor plane, so two cameras agree on one position.</td><td><code>tracker.js</code>: <code>parseCalibration</code>, <code>project</code>, <code>invert3</code></td></tr>
+          <tr><td>Histograms and colour (Lab 03)</td><td>OpenCV.js computes an HSV histogram of the torso and legs; one “look” per camera is kept to tell people apart.</td><td><code>app.js</code>: <code>appearance</code>; <code>tracker.js</code>: <code>similarity</code></td></tr>
+          <tr><td>Object tracking (Lab 16)</td><td>Matches detections to tracks by floor distance and colour, fuses the cameras’ votes, and revives lost tracks.</td><td><code>tracker.js</code>: <code>fuse</code>, <code>Tracker</code></td></tr>
+          <tr><td>Storage on the device</td><td>Saved paths, CSV export and the chosen videos stay in IndexedDB; a service worker makes the app work offline.</td><td><code>db.js</code>, <code>sw.js</code></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>How well it works</h2>
+      <p>Test set: 20 images, the frames at 6, 18, 30, 42 and 54 s from each of the four cameras of the demo clip (EPFL four-person sequence). The right answer for each image is the number of people visible in it (a person counts if about a third of the body or more is visible), counted by hand; the detector was run at the default confidence of 0.35. This measures detection and counting only: the clip has no identity ground truth, so following one person over time was checked by eye (four identities, no swap seen in samples every 6 s) and has no measured accuracy.</p>
+      <table>
+        <thead><tr><th>Measure</th><th>Result</th></tr></thead>
+        <tbody>
+          <tr><td>People in the 20 images</td><td>75</td></tr>
+          <tr><td>Boxes found / correct</td><td>71 / 68</td></tr>
+          <tr><td>Precision</td><td>95.8 % (68 of 71 boxes are real people)</td></tr>
+          <tr><td>Recall</td><td>90.7 % (68 of 75 people found)</td></tr>
+          <tr><td>Exact count</td><td>10 of 20 images; within one person in all 20</td></tr>
+          <tr><td>Mean count error</td><td>0.5 people per image</td></tr>
+        </tbody>
+      </table>
+      <p class="hint">One clip, one room and the same four people, so this does not show how the app does elsewhere. Raw numbers: <a href="evaluation/results.csv">evaluation/results.csv</a>.</p>
+      <details>
+        <summary>All 20 images</summary>
+        <table>
+          <thead><tr><th>Camera</th><th>Time</th><th>People</th><th>Boxes</th><th>False boxes</th><th>Exact</th></tr></thead>
+          <tbody>
+<tr><td>0</td><td>6 s</td><td>4</td><td>3</td><td>0</td><td>✘</td></tr>
+<tr><td>0</td><td>18 s</td><td>4</td><td>4</td><td>0</td><td>✔</td></tr>
+<tr><td>0</td><td>30 s</td><td>4</td><td>3</td><td>0</td><td>✘</td></tr>
+<tr><td>0</td><td>42 s</td><td>4</td><td>4</td><td>0</td><td>✔</td></tr>
+<tr><td>0</td><td>54 s</td><td>4</td><td>4</td><td>0</td><td>✔</td></tr>
+<tr><td>1</td><td>6 s</td><td>4</td><td>5</td><td>1</td><td>✘</td></tr>
+<tr><td>1</td><td>18 s</td><td>4</td><td>4</td><td>0</td><td>✔</td></tr>
+<tr><td>1</td><td>30 s</td><td>4</td><td>4</td><td>0</td><td>✔</td></tr>
+<tr><td>1</td><td>42 s</td><td>4</td><td>5</td><td>1</td><td>✘</td></tr>
+<tr><td>1</td><td>54 s</td><td>4</td><td>5</td><td>1</td><td>✘</td></tr>
+<tr><td>2</td><td>6 s</td><td>3</td><td>3</td><td>0</td><td>✔</td></tr>
+<tr><td>2</td><td>18 s</td><td>4</td><td>4</td><td>0</td><td>✔</td></tr>
+<tr><td>2</td><td>30 s</td><td>3</td><td>2</td><td>0</td><td>✘</td></tr>
+<tr><td>2</td><td>42 s</td><td>4</td><td>3</td><td>0</td><td>✘</td></tr>
+<tr><td>2</td><td>54 s</td><td>3</td><td>3</td><td>0</td><td>✔</td></tr>
+<tr><td>3</td><td>6 s</td><td>4</td><td>3</td><td>0</td><td>✘</td></tr>
+<tr><td>3</td><td>18 s</td><td>2</td><td>2</td><td>0</td><td>✔</td></tr>
+<tr><td>3</td><td>30 s</td><td>4</td><td>4</td><td>0</td><td>✔</td></tr>
+<tr><td>3</td><td>42 s</td><td>4</td><td>3</td><td>0</td><td>✘</td></tr>
+<tr><td>3</td><td>54 s</td><td>4</td><td>3</td><td>0</td><td>✘</td></tr>
+          </tbody>
+        </table>
+      </details>
+    </section>
+
+    <section>
+      <h2>Two images where it gets it wrong</h2>
+      <div class="cameras">
+        <figure>
+          <img src="evaluation/failure-1-camera1-42s.png" alt="Camera 1 at 42 seconds: four people, plus a red box on a small dark patch near the tripod" style="width:100%;border-radius:6px">
+          <figcaption><b>Camera 1, 42 s.</b> A small dark patch near the tripod (about 20×40 px) is boxed as a person (0.47). It happens in three of five images from this camera. A dark, upright shape that small looks like a distant torso, and the threshold of 0.35 is below its score; raising the slider to 0.6 removes it but also drops real people scored 0.45–0.55.</figcaption>
+        </figure>
+        <figure>
+          <img src="evaluation/failure-2-camera3-42s.png" alt="Camera 3 at 42 seconds: two overlapping people at the left edge covered by one red box" style="width:100%;border-radius:6px">
+          <figcaption><b>Camera 3, 42 s.</b> Two overlapping people cut by the frame edge become one weak box (0.36). All seven missed people in the test set were hidden behind someone else or cut by the edge: the model sees too little of the body. A box cut by the bottom edge has no visible feet, so it gets no floor position.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section>
+      <h2>Limits</h2>
+      <p>Identities can swap when people cross or wear similar clothes (many sweaters in the demo are black); click the right person to correct it. The colour matching favours distinct clothes and may fail for uniforms. The detector may work worse for children, wheelchair users and unusual poses; this was not tested. Do not use the result to make decisions about a person. The app has only been tried on the demo clip, not on a museum’s own cameras.</p>
+    </section>
+  </main>
+  <footer>
+    Demo footage: EPFL CVLab “Multi-camera Pedestrian Videos”, © CVLab – EPFL, non-commercial research. Fleuret, Berclaz, Lengagne, Fua, IEEE TPAMI 30(2), 2008.
+    Detector: EfficientDet-Lite2 (Tan, Pang, Le, CVPR 2020) via MediaPipe Tasks. Colour and image processing: OpenCV.js 4.13.0.
+  </footer>
+</body>
+</html>

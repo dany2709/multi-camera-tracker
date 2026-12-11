@@ -1,7 +1,7 @@
 // Cache first, so the app reopens offline. Bump VERSION after changing any file.
 importScripts('assets.js');
-const VERSION = 'mct-v4';
-const SHELL = ['./', 'index.html', 'styles.css', 'assets.js', 'tracker.js', 'db.js', 'app.js', 'icon.svg'];
+const VERSION = 'mct-v5';
+const SHELL = ['./', 'index.html', 'styles.css', 'assets.js', 'tracker.js', 'db.js', 'app.js', 'icon.svg', 'how.html', 'evaluation/failure-1-camera1-42s.png', 'evaluation/failure-2-camera3-42s.png'];
 const CORS_ASSETS = [ASSETS.bundle, `${ASSETS.wasm}/vision_wasm_internal.js`, `${ASSETS.wasm}/vision_wasm_internal.wasm`, ASSETS.model];
 
 self.addEventListener('install', (event) => {

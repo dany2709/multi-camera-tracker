@@ -2,6 +2,18 @@
 
 Follow one person across four synchronised cameras, entirely in the browser: MediaPipe person detection (WebAssembly), OpenCV.js clothing histograms, floor-plane homographies, IndexedDB and a service worker.
 
+## Techniques and where they live
+
+| Technique (course lab) | Files |
+| --- | --- |
+| Video frame by frame (Lab 04) | `app.js` (`analyse`, `seekVideo`) |
+| Object detection with MediaPipe EfficientDet-Lite2 (Lab 15) | `app.js` (`loadDetector`, `detectCamera`) |
+| Homography to the floor plane (Lab 11) | `tracker.js` (`parseCalibration`, `project`, `invert3`) |
+| Colour histograms with OpenCV.js (Lab 03) | `app.js` (`appearance`), `tracker.js` (`similarity`) |
+| Object tracking across cameras (Lab 16) | `tracker.js` (`fuse`, `Tracker`) |
+
+The app's `how.html` page lists these, the 20-image test set results (`evaluation/results.csv`) and two failure cases.
+
 ## Footage
 
 `demo/` holds a one-minute excerpt of EPFL footage that loads automatically (see `demo/README.md`; non-commercial research, keep private).
